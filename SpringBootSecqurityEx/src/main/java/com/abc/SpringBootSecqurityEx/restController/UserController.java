@@ -1,117 +1,109 @@
-//package com.abc.SpringBootSecqurityEx.restController;
-//
-//import com.spring_security_app.dto.UserDTO;
-//import com.spring_security_app.service.UserService;
-//import io.swagger.v3.oas.annotations.responses.ApiResponse;
-//import jakarta.annotation.PostConstruct;
-//import jakarta.validation.Valid;
-//import org.springframework.beans.factory.annotation.Autowired;
-//import org.springframework.data.domain.Page;
-//import org.springframework.http.HttpStatus;
-//import org.springframework.http.MediaType;
-//import org.springframework.http.ResponseEntity;
-//import org.springframework.validation.BindingResult;
-//import org.springframework.web.bind.MethodArgumentNotValidException;
-//import org.springframework.web.bind.annotation.*;
-//
-//import java.time.LocalDateTime;
-//import java.util.List;
-//
-//
-//@RestController
-////@CrossOrigin(origins = "http://localhost:4200", maxAge = 3600, allowCredentials="true")
-//@RequestMapping(value = "/api/users", produces = MediaType.APPLICATION_JSON_VALUE)
-//public class UserController {
-//    @Autowired
-//    private UserService userService;
-//
-////    public UserController(final UserService userService) {
-////        this.userService = userService;
-////    }
-//
-//    @GetMapping
-//    public ResponseEntity<List<UserDTO>> getAllUsers() {
-//        return ResponseEntity.ok(userService.findAll());
-//    }
-//
-//    @GetMapping("/getAll")
-//    public Page<UserDTO> getAllProducts(
-//            @RequestParam(value = "page", defaultValue = "0") int page,
-//            @RequestParam(value = "size", defaultValue = "10") int size,
-//            @RequestParam(value = "sortBy", defaultValue = "userName") String sortBy,
-//            @RequestParam(value = "sortDir", defaultValue = "asc") String sortDir
-//    ) {
-//        return userService.getAllUsers(page, size, sortBy, sortDir);
-//    }
-//
-////    @GetMapping("/search")
-////    public Page<UserDTO> searchUsers(
-////            @RequestParam(value = "searchTerm", required = false) String searchTerm,
-////            @RequestParam(value = "page", defaultValue = "0") int page,
-////            @RequestParam(value = "size", defaultValue = "10") int size,
-////            @RequestParam(value = "sortBy", defaultValue = "userName") String sortBy,
-////            @RequestParam(value = "sortDir", defaultValue = "asc") String sortDir
-////    ) {
-////        // Use the service to search users and return a paginated result
-////        return userService.searchUsers(searchTerm, page, size, sortBy, sortDir);
-////    }
-//
-//    @GetMapping("/search")
-//    public Page<UserDTO> searchUsersByDate(
-//            @RequestParam(value = "searchTerm", required = false) String searchTerm,
-//            @RequestParam(value = "page", defaultValue = "0") int page,
-//            @RequestParam(value = "size", defaultValue = "10") int size,
-//            @RequestParam(value = "sortBy", defaultValue = "userName") String sortBy,
-//            @RequestParam(value = "sortDir", defaultValue = "asc") String sortDir,
-//            @RequestParam(value = "dateFrom", defaultValue = "0") LocalDateTime dateFrom,
-//            @RequestParam(value = "dateTo", defaultValue = "0") LocalDateTime DateTo
-//
-//            ) {
-//        // Use the service to search users and return a paginated result
-//        return userService.searchUsers(searchTerm, page, size, sortBy, sortDir);
-//    }
-//
-//    @PostConstruct
-//    public void initRoleAndUser() {
-//        userService.initRoleAndUser();
-//    }
-//
-//    @GetMapping("/{userName}")
-//    public ResponseEntity<UserDTO> getUser(@PathVariable(name = "userName") final String userName) {
-//        return ResponseEntity.ok(userService.get(userName));
-//    }
-//
-//
-//    @PostMapping
-//    @ApiResponse(responseCode = "201")
-//    public ResponseEntity<Void> createUser(@RequestBody @Valid final UserDTO userDTO,
-//                                           final BindingResult bindingResult) throws MethodArgumentNotValidException {
-////        if (!bindingResult.hasFieldErrors("userName") && userDTO.getUserName() == null) {
-////            bindingResult.rejectValue("userName", "NotNull");
-////        }
-////        if (!bindingResult.hasFieldErrors("userName") && userService.userNameExists(userDTO.getUserName())) {
-////            bindingResult.rejectValue("userName", "Exists.user.userName");
-////        }
-////        if (bindingResult.hasErrors()) {
-////            throw new MethodArgumentNotValidException(new MethodParameter(
-////                    this.getClass().getDeclaredMethods()[0], -1), bindingResult);
-////        }
-//        userService.create(userDTO);
-//        return new ResponseEntity<>(HttpStatus.CREATED);
-//    }
-//
-//    @PutMapping("/{userName}")
-//    public ResponseEntity<Void> updateUser(@PathVariable(name = "userName") final String userName,
-//                                           @RequestBody @Valid final UserDTO userDTO) {
-//        userService.update(userName, userDTO);
-//        return ResponseEntity.ok().build();
-//    }
-//
-//    @DeleteMapping("/{userName}")
-//    @ApiResponse(responseCode = "204")
-//    public ResponseEntity<Void> deleteUser(@PathVariable(name = "userName") final String userName) {
-//        userService.delete(userName);
-//        return ResponseEntity.noContent().build();
-//    }
-//
-//}
+package com.abc.SpringBootSecqurityEx.restController;
+import com.abc.SpringBootSecqurityEx.dtos.StatusUpdateRequest;
+import com.abc.SpringBootSecqurityEx.dtos.UserUpdateRequest;
+import com.abc.SpringBootSecqurityEx.entity.User;
+import com.abc.SpringBootSecqurityEx.repository.UserRepository;
+import com.abc.SpringBootSecqurityEx.service.UserService;
+import jakarta.annotation.PostConstruct;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+import java.util.Optional;
+
+@RestController
+@RequestMapping("/api/users")
+@CrossOrigin(origins = "*", maxAge = 3600)
+public class UserController {
+
+    @Autowired
+    private UserRepository userRepository;
+
+    @Autowired
+    private UserService userService;
+
+
+    @PostConstruct
+    public void initRoleAndUser() {
+        userService.initRoleAndUser();
+    }
+
+    // GET ALL USERS - Only accessible by ADMIN
+    @GetMapping
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<List<User>> getAllUsers() {
+        List<User> users = userRepository.findAll();
+        return ResponseEntity.ok(users);
+    }
+
+    // GET USER BY USERNAME - Accessible by ADMIN or the user themselves
+    @GetMapping("/{username}")
+    @PreAuthorize("hasRole('ADMIN') or #username == authentication.principal.username")
+    public ResponseEntity<User> getUserByUsername(@PathVariable String username) {
+        Optional<User> user = userRepository.findByUserName(username);
+        return user.map(ResponseEntity::ok)
+                .orElse(ResponseEntity.notFound().build());
+    }
+
+    // UPDATE USER - Accessible by ADMIN or the user themselves
+    @PutMapping("/{username}")
+    @PreAuthorize("hasRole('ADMIN') or #username == authentication.principal.username")
+    public ResponseEntity<User> updateUser(
+            @PathVariable String username,
+            @RequestBody UserUpdateRequest updateRequest) {
+
+        Optional<User> existingUser = userRepository.findByUserName(username);
+        if (existingUser.isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
+
+        User user = existingUser.get();
+
+        // Only allow updating specific fields
+        if (updateRequest.firstName() != null) {
+            user.setUserFirstName(updateRequest.firstName());
+        }
+        if (updateRequest.lastName() != null) {
+            user.setUserLastName(updateRequest.lastName());
+        }
+        if (updateRequest.email() != null) {
+            user.setEmail(updateRequest.email());
+        }
+
+        User updatedUser = userRepository.save(user);
+        return ResponseEntity.ok(updatedUser);
+    }
+
+    // DELETE USER - Only accessible by ADMIN
+    @DeleteMapping("/{username}")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<?> deleteUser(@PathVariable String username) {
+        if (!userRepository.existsById(username)) {
+            return ResponseEntity.notFound().build();
+        }
+        userRepository.deleteById(username);
+        return ResponseEntity.ok("User deleted successfully");
+    }
+
+    // ENABLE/DISABLE USER - Only accessible by ADMIN
+    @PatchMapping("/{username}/status")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<User> updateUserStatus(
+            @PathVariable String username,
+            @RequestBody StatusUpdateRequest statusRequest) {
+
+        Optional<User> existingUser = userRepository.findByUserName(username);
+        if (existingUser.isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
+
+        User user = existingUser.get();
+        user.setEnabled(statusRequest.enabled());
+
+        User updatedUser = userRepository.save(user);
+        return ResponseEntity.ok(updatedUser);
+    }
+}
+

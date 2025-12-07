@@ -1,13 +1,4 @@
-package com.abc.SpringBootSecqurityEx.controller;
-import com.abc.SpringBootSecqurityEx.dtos.AdminStatistics;
-import com.abc.SpringBootSecqurityEx.dtos.RoleCreateRequest;
-import com.abc.SpringBootSecqurityEx.dtos.RoleUpdateRequest;
-import com.abc.SpringBootSecqurityEx.entity.Role;
-import com.abc.SpringBootSecqurityEx.entity.User;
-import com.abc.SpringBootSecqurityEx.repository.RoleRepository;
-import com.abc.SpringBootSecqurityEx.repository.UserRepository;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.ResponseEntity;
+package com.abc.SpringBootSecqurityEx.restController;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;

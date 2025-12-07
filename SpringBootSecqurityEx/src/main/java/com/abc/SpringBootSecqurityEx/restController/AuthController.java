@@ -1,132 +1,204 @@
-//package com.abc.SpringBootSecqurityEx.restController;
+
+package com.abc.SpringBootSecqurityEx.restController;
+
+import com.abc.SpringBootSecqurityEx.dtos.JwtResponse;
+import com.abc.SpringBootSecqurityEx.dtos.LoginRequest;
+import com.abc.SpringBootSecqurityEx.dtos.RegisterRequest;
+import com.abc.SpringBootSecqurityEx.service.AuthService;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.web.bind.annotation.*;
+
+@RestController
+@RequestMapping("/api/auth")
+@CrossOrigin(origins = "*", maxAge = 3600)
+public class AuthController {
+
+    @Autowired
+    private AuthService authService;
+
+    @PostMapping("/signin")
+    public ResponseEntity<?> login(@RequestBody LoginRequest loginRequest) {
+        try {
+            JwtResponse jwtResponse = authService.login(loginRequest);
+            return ResponseEntity.ok(jwtResponse);
+        } catch (BadCredentialsException e) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Invalid credentials");
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body("Login failed: " + e.getMessage());
+        }
+    }
+
+    @PostMapping("/signup")
+    public ResponseEntity<?> register(@RequestBody RegisterRequest registerRequest) {
+        try {
+            String result = authService.register(registerRequest);
+            return ResponseEntity.ok(result);
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(e.getMessage());
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body("Registration failed: " + e.getMessage());
+        }
+    }
+
+    @PostMapping("/init-roles")
+    public ResponseEntity<?> initRoles() {
+        try {
+            String result = authService.initializeRoles();
+            return ResponseEntity.ok(result);
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body("Error initializing roles: " + e.getMessage());
+        }
+    }
+
+
+}
+
+
+
+//package com.abc.SpringBootSecqurityEx.controller;
 //
 //
-//
+//import com.abc.SpringBootSecqurityEx.dtos.JwtResponse;
 //import com.abc.SpringBootSecqurityEx.dtos.LoginRequest;
+//import com.abc.SpringBootSecqurityEx.dtos.RegisterRequest;
+//import com.abc.SpringBootSecqurityEx.entity.*;
 //import com.abc.SpringBootSecqurityEx.repository.RoleRepository;
 //import com.abc.SpringBootSecqurityEx.repository.UserRepository;
 //import com.abc.SpringBootSecqurityEx.secqurity.JwtUtil;
-//import jakarta.validation.Valid;
 //import org.springframework.beans.factory.annotation.Autowired;
-//import org.springframework.http.HttpHeaders;
-//import org.springframework.http.ResponseCookie;
+//import org.springframework.http.HttpStatus;
 //import org.springframework.http.ResponseEntity;
 //import org.springframework.security.authentication.AuthenticationManager;
+//import org.springframework.security.authentication.BadCredentialsException;
 //import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 //import org.springframework.security.core.Authentication;
+//import org.springframework.security.core.GrantedAuthority;
 //import org.springframework.security.core.context.SecurityContextHolder;
 //import org.springframework.security.crypto.password.PasswordEncoder;
 //import org.springframework.web.bind.annotation.*;
 //
+//import java.util.Collection;
 //import java.util.HashSet;
 //import java.util.Set;
+//import java.util.stream.Collectors;
 //
-////@CrossOrigin(origins = "*", maxAge = 3600)
-////for Angular Client (withCredentials)
-//@CrossOrigin(origins = "http://localhost:4200", maxAge = 3600, allowCredentials="true")
 //@RestController
 //@RequestMapping("/api/auth")
+//@CrossOrigin(origins = "*", maxAge = 3600)
 //public class AuthController {
-//  @Autowired
-//  AuthenticationManager authenticationManager;
 //
-//  @Autowired
-//  UserRepository userRepository;
+//    @Autowired
+//    private AuthenticationManager authenticationManager;
 //
-//  @Autowired
-//  RoleRepository roleRepository;
+//    @Autowired
+//    private JwtUtil jwtUtil;
 //
-//  @Autowired
-//  PasswordEncoder encoder;
+//    @Autowired
+//    private UserRepository userRepository;
 //
-//  @Autowired
-//  JwtUtil jwtUtils;
+//    @Autowired
+//    private RoleRepository roleRepository;
 //
-//  @PostMapping("/signin")
-//  public ResponseEntity<?> authenticateUser(@Valid @RequestBody LoginRequest loginRequest) {
+//    @Autowired
+//    private PasswordEncoder passwordEncoder;
 //
-//    Authentication authentication = authenticationManager
-//        .authenticate(new UsernamePasswordAuthenticationToken(loginRequest.getUsername(), loginRequest.getPassword()));
+//    @PostMapping("/login")
+//    public ResponseEntity<?> login(@RequestBody LoginRequest loginRequest) {
+//        try {
+//            Authentication authentication = authenticationManager.authenticate(
+//                    new UsernamePasswordAuthenticationToken(
+//                            loginRequest.username(),
+//                            loginRequest.password()
+//                    )
+//            );
 //
-//    SecurityContextHolder.getContext().setAuthentication(authentication);
+//            SecurityContextHolder.getContext().setAuthentication(authentication);
+//            String jwt = jwtUtil.generateToken(loginRequest.username());
 //
-//    UserDetailsImpl userDetails = (UserDetailsImpl) authentication.getPrincipal();
+//            User user = userRepository.findByUserName(loginRequest.username())
+//                    .orElseThrow(() -> new RuntimeException("User not found"));
 //
-//    User user = new User();
+//            Collection<String> roles = authentication.getAuthorities().stream()
+//                    .map(GrantedAuthority::getAuthority)
+//                    .collect(Collectors.toList());
 //
+//            return ResponseEntity.ok(new JwtResponse(
+//                    jwt,
+//                    user,
+//                    user.getUserName(),
+//                    user.getEmail(),
+//                    roles
+//            ));
 //
-////    List<String> roles = userDetails.getAuthorities().stream()
-////        .map(GrantedAuthority::getAuthority)
-////        .toList();
-//    user.setUserName(userDetails.getUsername());
-//    user.setEmail(userDetails.getEmail());
-//
-//
-//    ResponseCookie jwtCookie = jwtUtils.generateJwtCookie(userDetails);
-//
-//
-//    String token = jwtUtils.generateJwtToken(userDetails);
-//
-//
-//    return ResponseEntity.ok().header(HttpHeaders.SET_COOKIE, jwtCookie.toString())
-//            .body(new JwtResponse(user, token));
-//  }
-//
-//  @PostMapping("/signup")
-//  public ResponseEntity<?> registerUser(@Valid @RequestBody SignupRequest signUpRequest) {
-//    if (userRepository.existsByUserName(signUpRequest.getUsername())) {
-//      return ResponseEntity.badRequest().body(new MessageResponse("Error: Username is already taken!"));
-//    }
-//
-//    if (userRepository.existsByEmail(signUpRequest.getEmail())) {
-//      return ResponseEntity.badRequest().body(new MessageResponse("Error: Email is already in use!"));
-//    }
-//
-//    // Create new user's account
-//    User user = new User(signUpRequest.getUsername(),
-//                         signUpRequest.getEmail(),
-//                         encoder.encode(signUpRequest.getPassword()));
-//
-//    Set<String> strRoles = signUpRequest.getRole();
-//    Set<Role> roles = new HashSet<>();
-//
-//    if (strRoles == null) {
-//      Role userRole = roleRepository.findById(ERole.ROLE_USER.toString())
-//          .orElseThrow(() -> new RuntimeException("Error: Role is not found."));
-//      roles.add(userRole);
-//    } else {
-//      strRoles.forEach(role -> {
-//        switch (role) {
-//        case "admin":
-//          Role adminRole = roleRepository.findById(ERole.ROLE_ADMIN.toString())
-//              .orElseThrow(() -> new RuntimeException("Error: Role is not found."));
-//          roles.add(adminRole);
-//
-//          break;
-//        case "mod":
-//          Role modRole = roleRepository.findById(ERole.ROLE_MODERATOR.toString())
-//              .orElseThrow(() -> new RuntimeException("Error: Role is not found."));
-//          roles.add(modRole);
-//
-//          break;
-//        default:
-//          Role userRole = roleRepository.findById(ERole.ROLE_USER.toString())
-//              .orElseThrow(() -> new RuntimeException("Error: Role is not found."));
-//          roles.add(userRole);
+//        } catch (BadCredentialsException e) {
+//            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Invalid credentials");
 //        }
-//      });
 //    }
 //
-//    user.setRoles(roles);
-//     userRepository.save(user);
+//    @PostMapping("/register")
+//    public ResponseEntity<?> register(@RequestBody RegisterRequest registerRequest) {
+//        if (userRepository.existsByUserName(registerRequest.username())) {
+//            return ResponseEntity.badRequest().body("Username already exists");
+//        }
 //
-//    return ResponseEntity.ok(new MessageResponse("User registered successfully!"));
-//  }
+//        if (userRepository.existsByEmail(registerRequest.email())) {
+//            return ResponseEntity.badRequest().body("Email already exists");
+//        }
 //
-//  @PostMapping("/signout")
-//  public ResponseEntity<?> logoutUser() {
-//    ResponseCookie cookie = jwtUtils.getCleanJwtCookie();
-//    return ResponseEntity.ok().header(HttpHeaders.SET_COOKIE, cookie.toString())
-//        .body(new MessageResponse("You've been signed out!"));
-//  }
+//        User user = new User();
+//        user.setUserName(registerRequest.username());
+//        user.setPassword(passwordEncoder.encode(registerRequest.password()));
+//        user.setEmail(registerRequest.email());
+//        user.setUserFirstName(registerRequest.firstName());
+//        user.setUserLastName(registerRequest.lastName());
+//
+//        // Set default values
+//        user.setEnabled(true);
+//        user.setAccountNonExpired(true);
+//        user.setCredentialsNonExpired(true);
+//        user.setAccountNonLocked(true);
+//
+//        // Set roles
+//        Set<Role> roles = new HashSet<>();
+//        if (registerRequest.roles() == null || registerRequest.roles().isEmpty()) {
+//            // Default role
+//            Role userRole = roleRepository.findByRoleName("USER")
+//                    .orElseThrow(() -> new RuntimeException("Error: Role USER not found."));
+//            roles.add(userRole);
+//        } else {
+//            registerRequest.roles().forEach(role -> {
+//                Role foundRole = roleRepository.findByRoleName(role)
+//                        .orElseThrow(() -> new RuntimeException("Error: Role " + role + " not found."));
+//                roles.add(foundRole);
+//            });
+//        }
+//        user.setRoles(roles);
+//
+//        userRepository.save(user);
+//
+//        return ResponseEntity.ok("User registered successfully");
+//    }
+//
+//    @PostMapping("/init-roles")
+//    public ResponseEntity<?> initRoles() {
+//        try {
+//            // Create default roles if they don't exist
+//            String[] defaultRoles = {"USER", "ADMIN", "MODERATOR"};
+//            for (String roleName : defaultRoles) {
+//                if (!roleRepository.existsById(roleName)) {
+//                    Role role = new Role();
+//                    role.setRoleName(roleName);
+//                    role.setRoleDescription(roleName + " Role");
+//                    roleRepository.save(role);
+//                }
+//            }
+//            return ResponseEntity.ok("Roles initialized successfully");
+//        } catch (Exception e) {
+//            return ResponseEntity.badRequest().body("Error initializing roles: " + e.getMessage());
+//        }
+//    }
 //}

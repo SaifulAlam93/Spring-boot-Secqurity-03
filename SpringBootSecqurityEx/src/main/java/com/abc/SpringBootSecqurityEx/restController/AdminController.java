@@ -1,4 +1,4 @@
-package com.abc.SpringBootSecqurityEx.controller;
+package com.abc.SpringBootSecqurityEx.restController;
 import com.abc.SpringBootSecqurityEx.dtos.AdminStatistics;
 import com.abc.SpringBootSecqurityEx.dtos.RoleCreateRequest;
 import com.abc.SpringBootSecqurityEx.dtos.RoleUpdateRequest;
@@ -19,7 +19,7 @@ import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/api/admin")
-@CrossOrigin(origins = "*", maxAge = 3600)
+//@CrossOrigin(origins = "*", maxAge = 3600)
 //@PreAuthorize("hasRole('ADMIN')")  // Fixed: changed USER to ADMIN
 @PreAuthorize("hasAuthority('ROLE_ADMIN')")  // Use hasAuthority with full name
 public class AdminController {

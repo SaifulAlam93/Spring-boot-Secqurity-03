@@ -6,6 +6,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
+import java.security.Principal;
 import java.util.Arrays;
 import java.util.List;
 
@@ -22,7 +23,9 @@ public class ProductController {
 
     // PUBLIC ACCESS - Anyone can view products
     @GetMapping
-    public ResponseEntity<List<Product>> getAllProducts() {
+    public ResponseEntity<List<Product>> getAllProducts(Principal principal) {
+
+        System.out.println(principal.getName()+ "-------------------------" );
         return ResponseEntity.ok(products);
     }
 

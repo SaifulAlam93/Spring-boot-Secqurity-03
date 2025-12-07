@@ -18,10 +18,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import java.time.OffsetDateTime;
-import java.util.Collections;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Set;
+import java.util.*;
 import java.util.stream.Collectors;
 
 
@@ -44,14 +41,14 @@ public class UserService {
     public void initRoleAndUser() {
 
         Role adminRole = new Role();
-        adminRole.setRoleName(ERole.ROLE_ADMIN.toString());
+        adminRole.setRoleName("ROLE_ADMIN");
         adminRole.setRoleDescription("Admin role");
         adminRole.setDateCreated(OffsetDateTime.now());
         adminRole.setLastUpdated(OffsetDateTime.now());
         roleRepository.save(adminRole);
 
         Role userRole = new Role();
-        userRole.setRoleName(ERole.ROLE_USER.toString());
+        userRole.setRoleName("ROLE_USER");
         userRole.setRoleDescription("Default role for newly created record");
         userRole.setDateCreated(OffsetDateTime.now());
         userRole.setLastUpdated(OffsetDateTime.now());
@@ -86,8 +83,12 @@ public class UserService {
 
     public List<UserDTO> findAll() {
         final List<User> users = userRepository.findAll(Sort.by("userName"));
-        return users.stream()
-                .map((user01) -> mapToDTO(user01, new UserDTO()))
+//        List<UserDTO> userDTOS = new ArrayList<>();
+//        users.forEach(val -> {
+//            userDTOS.add( mapToDTO(val, new UserDTO()) );
+//        });
+//        return userDTOS;
+        return users.stream().map((user01) -> mapToDTO(user01, new UserDTO()))
                 .toList();
     }
 
@@ -116,6 +117,7 @@ public class UserService {
     }
 
     private UserDTO mapToDTO(final User user, final UserDTO userDTO) {
+
         userDTO.setUserName(user.getUserName());
         userDTO.setUserFirstName(user.getUserFirstName());
         userDTO.setUserLastName(user.getUserLastName());
